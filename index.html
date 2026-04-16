@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Manager & Utility Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans">
+
+    <nav class="bg-blue-700 text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold"><i class="fa-solid fa-bolt-lightning mr-2"></i>MyEnergy Dashboard</h1>
+            <a href="https://www.consumienergia.it/portaleConsumi/" target="_blank" 
+               class="bg-blue-500 hover:bg-blue-400 px-4 py-2 rounded-lg text-sm transition-all shadow-md">
+                Vai al Portale Ufficiale <i class="fa-solid fa-external-link ml-1 text-xs"></i>
+            </a>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <div class="md:col-span-1 space-y-6">
+                <div class="glass-card p-6 rounded-2xl shadow-sm">
+                    <h2 class="text-lg font-semibold mb-4 border-b pb-2 text-slate-700">Dati Fornitura</h2>
+                    <form id="podForm" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-600">Codice POD</label>
+                            <input type="text" id="podCode" placeholder="IT001E..." 
+                                   class="w-full mt-1 p-2 border rounded-md focus:ring-2 focus:ring-blue-500 outline-none uppercase" maxlength="14">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-600">Fornitore Attuale</label>
+                            <input type="text" id="provider" placeholder="Es. Enel, Eni..." 
+                                   class="w-full mt-1 p-2 border rounded-md focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 rounded-lg transition-colors">
+                            Salva Localmente
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="md:col-span-2 space-y-6">
+                
+                <div class="bg-amber-50 border-l-4 border-amber-400 p-4 rounded-r-lg">
+                    <div class="flex">
+                        <i class="fa-solid fa-circle-info text-amber-500 mt-1 mr-3"></i>
+                        <p class="text-sm text-amber-800">
+                            <strong>Nota Privacy:</strong> I dati inseriti rimangono salvati solo sul tuo browser. Per consultare i consumi reali storici, utilizza il link al Portale Consumi in alto.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="glass-card p-4 rounded-xl flex items-center space-x-4 hover:shadow-md transition-shadow cursor-pointer" onclick="window.open('https://www.consumienergia.it/portaleConsumi/it/identificazione_del_cliente.page')">
+                        <div class="bg-blue-100 p-3 rounded-full text-blue-600"><i class="fa-solid fa-user-shield"></i></div>
+                        <div>
+                            <h3 class="font-bold text-slate-700">Verifica Fornitore</h3>
+                            <p class="text-xs text-slate-500">Scopri chi è il tuo venditore</p>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-card p-4 rounded-xl flex items-center space-x-4 hover:shadow-md transition-shadow cursor-pointer" onclick="window.open('https://www.arera.it/it/consumatori/conciliazione.htm')">
+                        <div class="bg-red-100 p-3 rounded-full text-red-600"><i class="fa-solid fa-scale-balanced"></i></div>
+                        <div>
+                            <h3 class="font-bold text-slate-700">Reclami & Conciliazione</h3>
+                            <p class="text-xs text-slate-500">Supporto ARERA per controversie</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 rounded-2xl shadow-sm">
+                    <h2 class="text-lg font-semibold mb-4 text-slate-700">Riepilogo POD Salvati</h2>
+                    <div id="podList" class="space-y-3">
+                        <p class="text-slate-400 italic text-sm text-center">Nessun dato salvato.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const podForm = document.getElementById('podForm');
+        const podList = document.getElementById('podList');
+
+        // Caricamento dati iniziali
+        document.addEventListener('DOMContentLoaded', displayPods);
+
+        podForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const pod = document.getElementById('podCode').value;
+            const prov = document.getElementById('provider').value;
+            
+            if(pod.length < 10) return alert("Inserisci un POD valido");
+
+            const energyData = JSON.parse(localStorage.getItem('energy_pods') || '[]');
+            energyData.push({ pod, prov, date: new Date().toLocaleDateString() });
+            localStorage.setItem('energy_pods', JSON.stringify(energyData));
+            
+            podForm.reset();
+            displayPods();
+        });
+
+        function displayPods() {
+            const data = JSON.parse(localStorage.getItem('energy_pods') || '[]');
+            if(data.length === 0) return;
+
+            podList.innerHTML = data.map((item, index) => `
+                <div class="flex justify-between items-center p-3 bg-slate-100 rounded-lg border border-slate-200">
+                    <div>
+                        <span class="font-mono font-bold text-blue-700">${item.pod}</span>
+                        <p class="text-xs text-slate-500">${item.prov} - Aggiunto il: ${item.date}</p>
+                    </div>
+                    <button onclick="deletePod(${index})" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function deletePod(index) {
+            let data = JSON.parse(localStorage.getItem('energy_pods'));
+            data.splice(index, 1);
+            localStorage.setItem('energy_pods', JSON.stringify(data));
+            displayPods();
+            if(data.length === 0) podList.innerHTML = '<p class="text-slate-400 italic text-sm text-center">Nessun dato salvato.</p>';
+        }
+    </script>
+</body>
+</html>
